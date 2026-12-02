@@ -9,11 +9,12 @@
    - Jumlah baris bebas. Urutkan dari t terkecil ke terbesar.
    ===================================================================== */
 
-export const WATERMARK = '// belong to adin' // baris komentar di paling atas layar
+export const WATERMARK = 'venus' // baris komentar di paling atas layar
 export const AUDIO = 'lagu.mp3' // file di folder /public
 
 // Isi di bawah hanya CONTOH/placeholder. Ganti seluruhnya.
 export const LYRICS = [
+  { t: 0, text: '//belong to adin' },
   { t: 0.5, text: 'fn what_if() -> i_call {' },
   { t: 1.1, text: 'yeah.i_miss(you)' },
   { t: 5.1, text: ' .you_know(its_true);' },

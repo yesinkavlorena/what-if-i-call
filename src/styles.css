@@ -4,6 +4,7 @@ body { font-family: 'Fira Code', ui-monospace, Menlo, Consolas, monospace; }
 /* Panggung memenuhi seluruh layar (landscape maupun portrait) */
 .stage {
   position: fixed; inset: 0; overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   background: radial-gradient(ellipse at 50% 62%, #0d1626 0%, #02040a 65%, #000 100%);
 }
 .cam { position: absolute; inset: 0; perspective: 1100px; }

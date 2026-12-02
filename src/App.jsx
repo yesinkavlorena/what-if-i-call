@@ -16,6 +16,9 @@ const SHOTS = [
 ]
 const SMOOTH_TIME = 0.85 // makin besar = gerak kamera makin lembut
 const BLUR_MAX = 2.5 // batas motion blur (px)
+// Safari/iPhone kurang andal dengan filter SVG pada elemen HTML -> pakai blur CSS biasa
+const UA = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+const USE_CSS_BLUR = /iP(hone|ad|od)/.test(UA) || /^((?!chrome|android).)*safari/i.test(UA)
 
 /* Peredam kritis (critically damped spring): gerak halus tanpa memantul */
 function smoothDamp(cur, target, vel, smoothTime, dt) {
@@ -55,12 +58,13 @@ export default function App() {
     const blur = blurRef.current
     const els = lineRefs.current
 
-    let W = 0, H = 0, FS = 0, LH = 0
+    let W = 0, H = 0, FS = 0, LH = 0, portrait = false
     const measure = () => {
       const r = stage.getBoundingClientRect()
       W = r.width
       H = r.height
-      FS = Math.min(W * 0.055, H * 0.11) // ukuran huruf mengikuti layar
+      portrait = H > W // layar HP tegak
+      FS = portrait ? W * 0.085 : Math.min(W * 0.055, H * 0.11) // ukuran huruf mengikuti layar
       LH = FS * 1.5
       stage.style.setProperty('--fs', FS + 'px')
       band.style.height = LH * 1.1 + 'px'
@@ -90,14 +94,14 @@ export default function App() {
       const pulse = act >= 0 ? Math.exp(-(t - lines[act].t) * 2.2) * 0.05 : 0
       world.style.transform =
         `translate(${c.px * W}px,${c.py * H}px) ` +
-        `rotateX(${c.rx + Math.sin(t * 0.5) * 1.5}deg) rotateY(${c.ry + Math.sin(t * 0.31) * 3}deg) ` +
-        `rotateZ(${c.rz + Math.sin(t * 0.23) * 1.2}deg) scale(${c.z + pulse})`
+        `rotateX(${c.rx + Math.sin(t * 0.5) * 1.5}deg) rotateY(${(c.ry + Math.sin(t * 0.31) * 3) * (portrait ? 0.6 : 1)}deg) ` +
+        `rotateZ(${c.rz + Math.sin(t * 0.23) * 1.2}deg) scale(${(c.z + pulse) * (portrait ? 0.8 : 1)})`
 
       /* ---- motion blur: makin cepat kamera bergerak, makin berkas ---- */
       const bx = Math.min(BLUR_MAX, 0.09 * Math.abs(v.ry) + 0.07 * Math.abs(v.rz) + 0.003 * Math.abs(v.px * W))
       const by = Math.min(BLUR_MAX, 0.09 * Math.abs(v.rx) + 0.05 * Math.abs(v.rz) + 3.2 * Math.abs(v.z) + 0.003 * Math.abs(v.py * H))
       blur.setAttribute('stdDeviation', `${bx.toFixed(2)} ${by.toFixed(2)}`)
-      cam.style.filter = bx + by < 0.2 ? 'none' : 'url(#mb)'
+      cam.style.filter = bx + by < 0.2 ? 'none' : USE_CSS_BLUR ? `blur(${((bx + by) / 2).toFixed(2)}px)` : 'url(#mb)'
 
       /* ---- baris kode ---- */
       const baseY = H * 0.58
@@ -118,8 +122,8 @@ export default function App() {
         const key = n + (i === act ? 'a' : '')
         if (st[i].last !== key) { el.innerHTML = tokensToHtml(l.tk, n, i === act); st[i].last = key }
         el.classList.toggle('on', i === act)
-        const ind = (i % 5) * FS * 0.9 // bertingkat ke kanan
-        const tx = W * 0.08 + ind - Math.max(0, el.offsetWidth + ind - W * 0.8)
+        const ind = (i % 5) * FS * (portrait ? 0.45 : 0.9) // bertingkat ke kanan
+        const tx = W * (portrait ? 0.06 : 0.08) + ind - Math.max(0, el.offsetWidth + ind - (W * (portrait ? 0.82 : 0.8)) / Math.max(1, c.z * (portrait ? 0.8 : 1)))
         st[i].x += (tx - st[i].x) * (1 - Math.exp(-dt * 12))
         const y = baseY - Math.max(0, d) * LH + (d < 0 ? -d * LH : 0)
         el.style.transform = `translate3d(${st[i].x}px,${y}px,${-Math.max(0, d) * 40}px)`
@@ -154,7 +158,14 @@ export default function App() {
   }
 
   return (
-    <div className="stage" ref={stageRef}>
+    <div
+      className="stage"
+      ref={stageRef}
+      onClick={() => {
+        const a = audioRef.current
+        if (started) a.paused ? a.play() : a.pause() // ketuk layar = jeda/lanjut
+      }}
+    >
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <filter id="mb" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
           <feGaussianBlur ref={blurRef} stdDeviation="0 0" />
@@ -182,7 +193,7 @@ export default function App() {
       {!started && (
         <div className="start">
           <button onClick={start}>▶ PLAY</button>
-          <small>Spasi: jeda · R: ulang · F: layar penuh</small>
+          <small>Ketuk layar / Spasi: jeda · R: ulang · F: layar penuh</small>
         </div>
       )}
     </div>
